@@ -51,3 +51,25 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Hosting environment variables
+
+`.env` is git-ignored, so a hosted build never sees it. Everything below has to be
+configured in the hosting project (Lovable → Settings → Environment variables, or the
+equivalent Cloudflare Workers `vars` / `wrangler secret put`):
+
+| Variable | When it is read | Why it is needed |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL` | build + runtime | Browser Supabase client; also the fallback URL for server functions |
+| `VITE_SUPABASE_ANON_KEY` | build | Browser Supabase client (anon/publishable key) |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | build | New-style publishable key alias used by the generated client |
+| `SUPABASE_URL` | runtime | Server-side clients inside the Worker |
+| `SUPABASE_PUBLISHABLE_KEY` | runtime | `requireSupabaseAuth` middleware |
+| `SUPABASE_SERVICE_ROLE_KEY` | runtime | Admin client used by server functions (signup, tasks, withdrawals) |
+| `STUDIO_CODE` | runtime | Creator studio gate (defaults to `2050`) |
+
+The build target is a Cloudflare Worker (`nitro` preset `cloudflare-module`), so the
+`SUPABASE_*` values must exist as **runtime** variables on the deployed worker, not only
+in the build environment. The admin client is created lazily, so a missing secret now
+surfaces as a readable server-function error instead of preventing the whole site from
+booting.
