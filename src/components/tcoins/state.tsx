@@ -112,7 +112,7 @@ function useStore() {
             supabase.from('task_completions').select('campaign_id, daily_batches!inner(date_utc, is_claimed)'),   // RLS: own rows only — mapped to the owning batch so done-today can be told apart from done-forever
           ]);
           if (p.error) throw p.error;
-          prof = p.data; handles = h.data ?? []; ledger = l.data ?? []; campRows = c.data; myRefs = r.data; comps = cp.data ?? [];
+          prof = p.data; handles = h.data ?? []; ledger = l.data ?? []; campRows = c.data; myRefs = r.data; comps = (cp.data ?? []) as unknown as typeof comps;
           break;
         } catch (err) {
           if (attempt === 2) throw err;
@@ -378,7 +378,7 @@ function useStore() {
     }
     setBalance(v => v - coins); setHasWithdrawn(true); addEntry({ label: `${method} withdrawal`, detail: `${receipt} · Completed`, coins: -coins, kind: 'withdrawal' });
   };
-  const addCampaign = (data: ({ title: string; url: string; platform: Platform; thumbnail: string; budget: number; payout: number; accessCode: string; instruction: string } | Campaign)) => setCampaigns(v => 'id' in data ? [data, ...v] : [...v, { ...data, thumbnail: data.thumbnail || one, id: crypto.randomUUID(), creator: profile.name, completed: 0, slots: campaignSlots(data.budget, data.payout), duration: 'New' }]);
+  const addCampaign = (data: ({ title: string; url: string; platform: Platform; thumbnail: string; budget: number; payout: number; accessCode: string; instruction: string } | Campaign)) => setCampaigns(v => 'id' in data ? [data, ...v] : [...v, { ...data, thumbnail: data.thumbnail || "", id: crypto.randomUUID(), creator: profile.name, completed: 0, slots: campaignSlots(data.budget, data.payout), duration: 'New' }]);
   const referralCapReached = referralCreditsToday >= referralDailyCap(tier);   // Free 2/day · Pro 5/day · Premium unlimited
   /** Moves a direct referral one step: first video (+25), first withdrawal (+25), then +2 per task. Milestones count against the Free daily cap. */
   /** Referral event through the REAL money rules — DB-persisted when logged in:
