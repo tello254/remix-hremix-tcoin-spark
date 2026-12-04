@@ -40,17 +40,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setSession(data.session?.user?.id ?? null); setBooting(false); });
   }, []);
-  /** After every login/signup the dashboard assigns videos for 3–5 seconds ("Loading Tasks"). */
+  /** After every login/signup the dashboard assigns videos ("Loading Tasks") only as long as that actually takes. */
   useEffect(() => {
     if (!session || started.current) return;
     started.current = true;
-    const t0 = Date.now();
-    const min = 3000 + Math.floor(Math.random() * 2000);
     setTasking(true);
-    s.assignTasks().finally(() => {
-      const wait = Math.max(0, min - (Date.now() - t0));
-      setTimeout(() => setTasking(false), wait);
-    });
+    s.assignTasks().finally(() => setTasking(false));   // no artificial minimum: show the dashboard as soon as tasks are ready
   }, [session]);
   if (booting) return <Splash label="Starting up" />;
   if (!session) return <AuthScreen />;
